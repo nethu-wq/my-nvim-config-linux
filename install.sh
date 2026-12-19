@@ -11,7 +11,7 @@ step "Ubuntu packages"
 sudo apt update
 sudo apt install -y git curl wget unzip tar gzip build-essential \
   ripgrep fd-find python3 python3-pip python3-venv python-is-python3 \
-  openjdk-25-jdk maven pandoc poppler-utils wslu
+  openjdk-25-jdk maven pandoc poppler-utils
 ln -sf "$(command -v fdfind)" ~/.local/bin/fd
 
 step "Neovim (latest release; the config needs 0.12+)"
@@ -39,6 +39,21 @@ step "Windows clipboard for nvim (win32yank)"
 curl -fLo /tmp/win32yank.zip https://github.com/equalsraf/win32yank/releases/latest/download/win32yank-x64.zip
 unzip -p /tmp/win32yank.zip win32yank.exe > ~/.local/bin/win32yank.exe
 chmod +x ~/.local/bin/win32yank.exe
+
+step "wslview (opens files and links in their Windows app: <leader>fo, gx, :Open)"
+# Ubuntu 26.04 has no wslu package. nvim prefers wslview, and its explorer.exe fallback is
+# handed Linux paths it can't open, so this converts them with wslpath first.
+cat > ~/.local/bin/wslview <<'WSLVIEW'
+#!/bin/sh
+for arg in "$@"; do
+  case "$arg" in
+    *://*|mailto:*) explorer.exe "$arg" ;;
+    *) explorer.exe "$(wslpath -w "$arg")" ;;
+  esac
+done
+exit 0 # explorer.exe exits 1 even when it worked
+WSLVIEW
+chmod +x ~/.local/bin/wslview
 
 step "wezterm CLI (smart-splits moves between nvim and WezTerm panes with it)"
 ln -sf "/mnt/c/Program Files/WezTerm/wezterm.exe" ~/.local/bin/wezterm

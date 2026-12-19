@@ -92,7 +92,8 @@ curl -fsSL https://claude.ai/install.sh | bash
 ## 9. WSL only
 
 ```bash
-sudo apt install -y wslu   # <leader>fo opens files in their Windows app
+# <leader>fo, gx and :Open open files in their Windows app. Ubuntu 26.04 has no wslu package,
+# so install.sh writes a small ~/.local/bin/wslview that runs explorer.exe on the wslpath -w path.
 
 # y / p use the Windows clipboard
 curl -fLo /tmp/win32yank.zip https://github.com/equalsraf/win32yank/releases/latest/download/win32yank-x64.zip
