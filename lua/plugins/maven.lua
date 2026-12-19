@@ -8,28 +8,10 @@ return {
       local project = require("config.project")
       local run_in_term = project.run_in_term
 
-      -- Batch script that builds, then runs the jar the build actually produced
+      -- sh script that builds, then runs the jar the build actually produced
       -- (name-version.jar, a custom finalName, ...), skipping sources/javadoc jars,
       -- Gradle's -plain.jar and the original-*.jar left behind by shade/spring-boot repackaging
       local build_and_run = [[
-@echo off
-cd /d "%s"
-echo Building...
-call %s || exit /b 1
-for %%%%j in (%s\*.jar) do (
-  echo %%%%~nj| findstr /i /e /c:"-sources" /c:"-javadoc" /c:"-plain" >nul || (
-    echo %%%%~nj| findstr /i /b /c:"original-" >nul || (
-      echo Running %%%%~nxj...
-      java -jar "%%%%j"
-      exit /b
-    )
-  )
-)
-echo No runnable jar found in %s\
-]]
-
-      -- The same for sh (Linux / WSL / macOS)
-      local build_and_run_sh = [[
 cd %s || exit 1
 echo Building...
 %s || exit 1
@@ -83,7 +65,7 @@ echo "No runnable jar found in %s/"
         if group == "" then
           group = "com.example"
         end
-        local pkg = group:gsub("%.", project.sep)
+        local pkg = group:gsub("%.", "/")
         local cwd = vim.fn.getcwd()
         local base = join(cwd, name)
         local main_file = join(base, "src", "main", "java", pkg, "Main.java")
@@ -205,16 +187,9 @@ class MainTest {
         end
         local build = project.build_cmd(root, tool) .. " " .. tasks.build[tool]
         local jars = tool == "maven" and "target" or join("build", "libs")
-        if project.is_win then
-          local script = vim.fn.tempname() .. ".cmd"
-          local lines = vim.split(string.format(build_and_run, root, build, jars, jars), "\n")
-          vim.fn.writefile(vim.tbl_map(function(l) return l .. "\r" end, lines), script)
-          run_in_term('"' .. script .. '"')
-        else
-          local script = vim.fn.tempname() .. ".sh"
-          vim.fn.writefile(vim.split(string.format(build_and_run_sh, project.quote(root), build, jars, jars), "\n"), script)
-          run_in_term("sh " .. project.quote(script))
-        end
+        local script = vim.fn.tempname() .. ".sh"
+        vim.fn.writefile(vim.split(string.format(build_and_run, project.quote(root), build, jars, jars), "\n"), script)
+        run_in_term("sh " .. project.quote(script))
       end, { desc = "Maven: Build & Run" })
 
       vim.keymap.set("n", "<leader>mr", function()

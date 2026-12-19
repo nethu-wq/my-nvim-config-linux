@@ -7,16 +7,14 @@ vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit Insert mode" })
 -- Run current Python file in floating terminal
 vim.keymap.set("n", "<leader>r", function()
   if vim.bo.filetype == "python" then
-    -- Linux/WSL often only has python3
-    local python = (vim.fn.has("win32") == 0 and vim.fn.executable("python3") == 1) and "python3" or "python"
     require("toggleterm.terminal").Terminal
-      :new({ cmd = python .. " " .. vim.fn.shellescape(vim.fn.expand("%:p")), direction = "float", close_on_exit = false })
+      :new({ cmd = "python3 " .. vim.fn.shellescape(vim.fn.expand("%:p")), direction = "float", close_on_exit = false })
       :toggle()
   end
 end, { desc = "Run Python file" })
 vim.keymap.set("v", "<leader>XX", "<Plug>(nvim-surround-visual)", { desc = "Surround Selection (Leader XX)" })
 
--- Open current file in its default Windows app (e.g. a PDF in your PDF viewer)
+-- Open current file in its default app (on WSL: the Windows app, through wslview)
 vim.keymap.set("n", "<leader>fo", function()
   local file = vim.api.nvim_buf_get_name(0)
   if file == "" then

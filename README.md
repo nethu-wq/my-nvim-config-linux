@@ -1,4 +1,6 @@
-# My Neovim Config
+# My Neovim Config (Linux)
+
+The Ubuntu / WSL version. The Windows version is [my-nvim-config](https://github.com/nethu-wq/my-nvim-config).
 
 A personal Neovim setup built on [LazyVim](https://github.com/LazyVim/LazyVim) with a focus on Java development, a heavily animated UI, and a bunch of quality-of-life tools.
 

@@ -17,13 +17,9 @@ end
 
 local join = project.join
 
--- Windows paths are case-insensitive, Linux ones aren't
 local function same_or_inside(path, dir)
   path = vim.fs.normalize(path)
   dir = vim.fs.normalize(dir)
-  if project.is_win then
-    path, dir = path:lower(), dir:lower()
-  end
   return path == dir or vim.startswith(path, dir .. "/")
 end
 
@@ -442,13 +438,9 @@ local function url_encode(s)
   end))
 end
 
--- Command that unpacks `zip` into `dest`. Windows' own tar (bsdtar) unpacks zips; GNU tar
--- (Git's on Windows, the default on Linux) can't, so Linux uses unzip, or bsdtar if present.
+-- Command that unpacks `zip` into `dest`. GNU tar can't read zips: unzip, or bsdtar if present.
 local function unzip_cmd(zip, dest)
-  if project.is_win then
-    local system_tar = (vim.env.SystemRoot or "C:\\Windows") .. "\\System32\\tar.exe"
-    return { vim.fn.executable(system_tar) == 1 and system_tar or "tar", "-xf", zip, "-C", dest }
-  elseif vim.fn.executable("unzip") == 1 then
+  if vim.fn.executable("unzip") == 1 then
     return { "unzip", "-q", zip, "-d", dest }
   elseif vim.fn.executable("bsdtar") == 1 then
     return { "bsdtar", "-xf", zip, "-C", dest }

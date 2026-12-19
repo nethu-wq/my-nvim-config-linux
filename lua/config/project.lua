@@ -3,39 +3,27 @@
 
 local M = {}
 
--- Windows (cmd.exe, backslashes, mvnw.cmd) vs Linux/WSL/macOS (sh, slashes, ./mvnw)
-M.is_win = vim.fn.has("win32") == 1
-M.sep = M.is_win and "\\" or "/"
-
---- Join path parts with the OS separator (no doubled separator after a root like "/" or "C:\")
+--- Join path parts with "/" (no doubled slash after the root "/")
 function M.join(...)
   local path = ""
   for i, part in ipairs({ ... }) do
-    if i == 1 or path:sub(-1) == M.sep then
+    if i == 1 or path:sub(-1) == "/" then
       path = path .. part
     else
-      path = path .. M.sep .. part
+      path = path .. "/" .. part
     end
   end
   return path
 end
 
---- Path with the OS separator
-function M.native(path)
-  return M.is_win and path:gsub("/", "\\") or path:gsub("\\", "/")
-end
-
---- Quote a path for the shell run_in_term uses (cmd.exe on Windows, sh elsewhere)
+--- Quote a path for sh
 function M.quote(path)
-  if M.is_win then
-    return '"' .. path .. '"'
-  end
   return "'" .. path:gsub("'", [['\'']]) .. "'"
 end
 
 --- Shell command line that runs `cmd` inside `dir`
 function M.cd_and(dir, cmd)
-  return (M.is_win and "cd /d " or "cd ") .. M.quote(dir) .. " && " .. cmd
+  return "cd " .. M.quote(dir) .. " && " .. cmd
 end
 
 M.build_files = { "pom.xml", "build.gradle", "build.gradle.kts" }
@@ -49,7 +37,6 @@ M.root_markers = {
 -- Walk up from `path` to the drive root and return the first folder holding one of `names`,
 -- plus the name that matched
 local function search_up(path, names)
-  path = M.native(path)
   while true do
     for _, name in ipairs(names) do
       if vim.fn.filereadable(M.join(path, name)) == 1 then
@@ -95,19 +82,14 @@ function M.require_root()
   return root, tool
 end
 
---- Build command for a project: the wrapper (mvnw.cmd / gradlew.bat on Windows, mvnw / gradlew
---- elsewhere) when the project or a parent (multi-module) has one, otherwise mvn / gradle from PATH
+--- Build command for a project: the wrapper (mvnw / gradlew) when the project or a parent
+--- (multi-module) has one, otherwise mvn / gradle from PATH
 function M.build_cmd(root, tool)
-  local wrapper
-  if M.is_win then
-    wrapper = tool == "maven" and "mvnw.cmd" or "gradlew.bat"
-  else
-    wrapper = tool == "maven" and "mvnw" or "gradlew"
-  end
+  local wrapper = tool == "maven" and "mvnw" or "gradlew"
   local dir = search_up(root, { wrapper })
   if dir then
     -- through sh: a wrapper checked out on Windows or unzipped from Initializr may not be executable
-    return (M.is_win and "" or "sh ") .. M.quote(M.join(dir, wrapper))
+    return "sh " .. M.quote(M.join(dir, wrapper))
   end
   return tool == "maven" and "mvn" or "gradle"
 end
@@ -119,7 +101,6 @@ function M.is_spring(dir)
   if not dir or dir == "" then
     return false
   end
-  dir = M.native(dir)
   if spring_cache[dir] ~= nil then
     return spring_cache[dir]
   end
@@ -147,15 +128,14 @@ end
 
 --- Run a command in a floating terminal that stays open after it exits (q closes it).
 --- Returns the toggleterm Terminal so callers can stop it later.
----@param cmd string cmd.exe command line on Windows, sh command line elsewhere
+---@param cmd string shell command line
 ---@param opts? {env?: table<string, string>}
 function M.run_in_term(cmd, opts)
   opts = opts or {}
   local Terminal = require("toggleterm.terminal").Terminal
   local t = Terminal:new({
-    -- cmd /k keeps cmd.exe open after the command. Elsewhere the line runs in 'shell' and
-    -- close_on_exit = false keeps its output on screen.
-    cmd = M.is_win and string.format('cmd /k "%s"', cmd) or cmd,
+    -- runs in 'shell'; close_on_exit = false keeps the output on screen after it exits
+    cmd = cmd,
     env = opts.env,
     direction = "float",
     float_opts = {

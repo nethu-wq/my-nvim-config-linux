@@ -1,25 +1,18 @@
 -- Builds on the lang.java extra (jdtls, debugging, test runner, refactor keymaps),
 -- plus the Spring Boot language server. Spring run/debug keymaps are in spring.lua.
 
-local is_win = vim.fn.has("win32") == 1
-local java_bin = is_win and "/bin/java.exe" or "/bin/java"
+local java_bin = "/bin/java"
 
--- Newest installed JDK 25, so Java updates (25.0.2 -> 25.0.3) don't need a config change.
--- Windows: C:/Program Files/<vendor>/jdk-25*. Linux/WSL: apt's /usr/lib/jvm (openjdk-25-jdk,
--- temurin-25-jdk), SDKMAN's 25.* candidates, or $JAVA_HOME when it is a JDK 25.
+-- Newest installed JDK 25, so Java updates (25.0.2 -> 25.0.3) don't need a config change:
+-- apt's /usr/lib/jvm (openjdk-25-jdk, temurin-25-jdk), SDKMAN's 25.* candidates, or $JAVA_HOME
+-- when it is a JDK 25.
 local function find_jdk25()
   local dirs = {}
-  if is_win then
-    for _, vendor in ipairs({ "Java", "Eclipse Adoptium", "Microsoft" }) do
-      vim.list_extend(dirs, vim.fn.glob("C:/Program Files/" .. vendor .. "/jdk-25*", false, true))
-    end
-  else
-    vim.list_extend(dirs, vim.fn.glob("/usr/lib/jvm/*-25*", false, true))
-    vim.list_extend(dirs, vim.fn.glob("~/.sdkman/candidates/java/25*", false, true))
-    local home = vim.env.JAVA_HOME
-    if home and home ~= "" and vim.fs.basename(home):find("25") then
-      table.insert(dirs, home)
-    end
+  vim.list_extend(dirs, vim.fn.glob("/usr/lib/jvm/*-25*", false, true))
+  vim.list_extend(dirs, vim.fn.glob("~/.sdkman/candidates/java/25*", false, true))
+  local home = vim.env.JAVA_HOME
+  if home and home ~= "" and vim.fs.basename(home):find("25") then
+    table.insert(dirs, home)
   end
   dirs = vim.tbl_filter(function(dir)
     return vim.fn.executable(dir .. java_bin) == 1
@@ -69,8 +62,10 @@ return {
           },
         })
       else
-        local where = is_win and "C:/Program Files" or "/usr/lib/jvm (sudo apt install openjdk-25-jdk)"
-        vim.notify("No JDK 25 found in " .. where .. "; jdtls will use the default java", vim.log.levels.WARN)
+        vim.notify(
+          "No JDK 25 found in /usr/lib/jvm (sudo apt install openjdk-25-jdk); jdtls will use the default java",
+          vim.log.levels.WARN
+        )
       end
 
       opts.settings = vim.tbl_deep_extend("force", opts.settings or {}, {
@@ -192,27 +187,4 @@ return {
     end,
   },
 
-  -- java-debug on Windows never resolves breakpoints sent with forward-slash paths
-  -- (C:/...), which is how the pickers/explorer name buffers; send backslashes instead
-  {
-    "mfussenegger/nvim-dap",
-    optional = true,
-    opts = function()
-      if vim.fn.has("win32") == 0 then
-        return
-      end
-      local Session = require("dap.session")
-      if Session._java_backslash_paths then
-        return
-      end
-      Session._java_backslash_paths = true
-      local request = Session.request
-      function Session:request(command, arguments, on_result)
-        if command == "setBreakpoints" and self.config.type == "java" and arguments.source.path then
-          arguments.source.path = arguments.source.path:gsub("/", "\\")
-        end
-        return request(self, command, arguments, on_result)
-      end
-    end,
-  },
 }

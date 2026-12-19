@@ -1,6 +1,6 @@
 -- Open binary documents as read-only text:
---   .pdf                -> pdftotext (ships with Git for Windows)
---   .docx / .pptx / .odt -> pandoc, shown as markdown
+--   .pdf                -> pdftotext (sudo apt install poppler-utils)
+--   .docx / .pptx / .odt -> pandoc (sudo apt install pandoc), shown as markdown
 -- <leader>fo (in keymaps.lua) opens the real file in its default app.
 -- Loaded from init.lua (not autocmds.lua, which runs on VeryLazy -- too late for `nvim file.pdf`).
 
@@ -54,7 +54,7 @@ local converters = {
   {
     pattern = "*.pdf",
     tool = "pdftotext",
-    fallbacks = { "C:\\Program Files\\Git\\mingw64\\bin\\pdftotext.exe" },
+    fallbacks = {},
     filetype = "text",
     convert = function(exe, path)
       local out, err = run({ exe, "-layout", path, "-" })
@@ -64,7 +64,7 @@ local converters = {
   {
     pattern = { "*.docx", "*.pptx", "*.odt" },
     tool = "pandoc",
-    fallbacks = { vim.fn.expand("$LOCALAPPDATA") .. "\\Pandoc\\pandoc.exe", "C:\\Program Files\\Pandoc\\pandoc.exe" },
+    fallbacks = {},
     filetype = "markdown",
     convert = function(exe, path)
       return run({ exe, path, "-t", "gfm-raw_html", "--wrap=none" })
