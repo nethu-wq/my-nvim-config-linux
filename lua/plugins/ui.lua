@@ -21,6 +21,14 @@ return {
   -- 5. Transparency
   {
     "xiyaowong/transparent.nvim",
+    -- On/off is remembered in stdpath("data")/transparent_cache, outside this repo, so a new
+    -- install starts opaque. Start transparent when there's no saved choice yet;
+    -- :TransparentToggle still saves and wins after that.
+    init = function()
+      if vim.fn.filereadable(vim.fn.stdpath("data") .. "/transparent_cache") == 0 then
+        vim.g.transparent_enabled = true
+      end
+    end,
     config = function()
       require("transparent").setup({
         extra_groups = { "NormalFloat" },
