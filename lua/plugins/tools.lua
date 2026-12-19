@@ -65,6 +65,11 @@ return {
     },
   },
 
+  -- HTTP client (<leader>R, .http files): stay on v5.3.4, the last pure-Lua release that sends
+  -- requests with curl. v6 moved to the kulala-core backend, which since Oct 2026 is closed
+  -- source and asks for a license token (a blocking prompt every time a .http file opens).
+  { "mistweaverco/kulala.nvim", tag = "v5.3.4" },
+
   -- Auto close/rename HTML & JSX tags
   {
     "windwp/nvim-ts-autotag",
