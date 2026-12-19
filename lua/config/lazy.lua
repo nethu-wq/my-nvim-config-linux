@@ -25,6 +25,9 @@ require("lazy").setup({
   },
   install = { colorscheme = { "catppuccin", "habamax" } },
   checker = { enabled = true, notify = false },
+  -- Lazy's default on Linux is no limit: ~90 git fetches at once, and the connection drops
+  -- many of them (GnuTLS handshake failed / HTTP2 framing errors). 8 at a time gets through.
+  concurrency = 8,
   performance = {
     rtp = {
       disabled_plugins = { "gzip", "tarPlugin", "tohtml", "tutor", "zipPlugin" },
