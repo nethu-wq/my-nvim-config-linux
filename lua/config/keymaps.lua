@@ -4,14 +4,17 @@
 
 vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit Insert mode" })
 
--- Run current Python file in floating terminal
-vim.keymap.set("n", "<leader>r", function()
-  if vim.bo.filetype == "python" then
-    require("toggleterm.terminal").Terminal
-      :new({ cmd = "python3 " .. vim.fn.shellescape(vim.fn.expand("%:p")), direction = "float", close_on_exit = false })
-      :toggle()
-  end
-end, { desc = "Run Python file" })
+-- Run current Python file in floating terminal (Python buffers only; <leader>r is the refactor group)
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "python",
+  callback = function(ev)
+    vim.keymap.set("n", "<leader>rr", function()
+      require("toggleterm.terminal").Terminal
+        :new({ cmd = "python3 " .. vim.fn.shellescape(vim.fn.expand("%:p")), direction = "float", close_on_exit = false })
+        :toggle()
+    end, { buffer = ev.buf, desc = "Run Python File" })
+  end,
+})
 vim.keymap.set("v", "<leader>XX", "<Plug>(nvim-surround-visual)", { desc = "Surround Selection (Leader XX)" })
 
 -- Open current file in its default app (on WSL: the Windows app, through wslview)
@@ -46,5 +49,9 @@ vim.keymap.set("n", "<leader>fd", function()
   vim.notify("cwd: " .. dir)
 end, { desc = "cd to File's Folder" })
 
--- Line numbers
-vim.api.nvim_set_hl(0, "LineNr", { fg = "#b4befe" })
+-- Line numbers (re-applied after every colorscheme change, which would reset it)
+local function line_nr_color()
+  vim.api.nvim_set_hl(0, "LineNr", { fg = "#b4befe" })
+end
+line_nr_color()
+vim.api.nvim_create_autocmd("ColorScheme", { callback = line_nr_color })

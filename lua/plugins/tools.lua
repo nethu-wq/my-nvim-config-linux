@@ -41,8 +41,8 @@ return {
     "sindrets/diffview.nvim",
     dependencies = "nvim-lua/plenary.nvim",
     keys = {
-      { "<leader>gd", "<cmd>DiffviewOpen<cr>", desc = "Diff View" },
-      { "<leader>gh", "<cmd>DiffviewFileHistory %<cr>", desc = "File History" },
+      { "<leader>gd", "<cmd>DiffviewOpen<cr>", desc = "Diff View (Diffview)" },
+      { "<leader>gH", "<cmd>DiffviewFileHistory %<cr>", desc = "File History (Diffview)" },
       { "<leader>gD", "<cmd>DiffviewClose<cr>", desc = "Diff Close" },
     },
   },

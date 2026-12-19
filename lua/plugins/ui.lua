@@ -153,22 +153,23 @@ return {
   {
     "tamton-aquib/duck.nvim",
     keys = {
+      { "<leader>D", "", desc = "+duck" },
       {
-        "<leader>dd",
+        "<leader>Dd",
         function()
           require("duck").hatch("🐧", 5)
         end,
         desc = "Hatch",
       },
       {
-        "<leader>dK",
+        "<leader>DK",
         function()
           require("duck").cook()
         end,
         desc = "Cook",
       },
       {
-        "<leader>dA",
+        "<leader>DA",
         function()
           require("duck").cook_all()
         end,

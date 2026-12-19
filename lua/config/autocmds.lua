@@ -82,23 +82,29 @@ _G._cycle_timer:start(0, 5000, vim.schedule_wrap(function()
   color_index = (color_index % #cycle_colors) + 1
 end))
 
--- Rainbow smear-cursor trail: change the trail color every 200ms
+-- Rainbow smear-cursor trail: next color each time the cursor moves (at most every 200ms),
+-- instead of a timer that keeps firing while nvim sits idle
 local smear_colors = { "#ff0000", "#ff7700", "#ffff00", "#00ff00", "#0000ff", "#8b00ff" }
-local smear_index = 1
+local smear_index, smear_last = 1, 0
 
-_G._smear_timer = vim.uv.new_timer()
-_G._smear_timer:start(0, 200, vim.schedule_wrap(function()
-  local ok, smear = pcall(require, "smear_cursor")
-  if ok then
-    smear.cursor_color = smear_colors[smear_index]
-  end
-  smear_index = (smear_index % #smear_colors) + 1
-end))
+vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
+  callback = function()
+    local now = vim.uv.now()
+    if now - smear_last < 200 then
+      return
+    end
+    smear_last = now
+    local ok, smear = pcall(require, "smear_cursor")
+    if ok then
+      smear.cursor_color = smear_colors[smear_index]
+    end
+    smear_index = (smear_index % #smear_colors) + 1
+  end,
+})
 
--- Exit terminal mode with jk or <Esc><Esc>
+-- Exit terminal mode with <Esc><Esc> (not jk: it would fire while typing in Claude Code / toggleterm)
 vim.api.nvim_create_autocmd("TermOpen", {
   callback = function(ev)
-    vim.keymap.set("t", "jk", [[<C-\><C-n>]], { buffer = ev.buf, desc = "Exit terminal mode" })
     vim.keymap.set("t", "<Esc><Esc>", [[<C-\><C-n>]], { buffer = ev.buf, desc = "Exit terminal mode" })
   end,
 })
