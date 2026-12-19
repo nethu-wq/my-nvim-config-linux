@@ -43,7 +43,25 @@ return {
     keys = {
       { "<leader>gd", "<cmd>DiffviewOpen<cr>", desc = "Diff View (Diffview)" },
       { "<leader>gH", "<cmd>DiffviewFileHistory %<cr>", desc = "File History (Diffview)" },
-      { "<leader>gD", "<cmd>DiffviewClose<cr>", desc = "Diff Close" },
+      -- not <leader>gD: that's LazyVim's Git Diff (origin) picker, which wins over this one
+      { "<leader>gq", "<cmd>DiffviewClose<cr>", desc = "Diff Close (Diffview)" },
+    },
+  },
+
+  -- LazyVim's own <leader>cs / <leader>gd are removed so Aerial and Diffview get those keys
+  -- whatever order the plugins load in; the LazyVim actions move to free keys
+  {
+    "folke/trouble.nvim",
+    keys = {
+      { "<leader>cs", false },
+      { "<leader>xs", "<cmd>Trouble symbols toggle<cr>", desc = "Symbols (Trouble)" },
+    },
+  },
+  {
+    "folke/snacks.nvim",
+    keys = {
+      { "<leader>gd", false },
+      { "<leader>gv", function() Snacks.picker.git_diff() end, desc = "Git Diff (hunks)" },
     },
   },
 

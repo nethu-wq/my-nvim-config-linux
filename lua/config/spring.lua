@@ -740,16 +740,62 @@ function M.dependency_tree()
   project.run_in_term(project.cd_and(root, project.build_cmd(root, tool) .. " " .. task))
 end
 
--- server.port from application.properties / application.yml, else 8080
+-- A port value: 8081, "8081", or a placeholder with a default, ${PORT:8081}
+local function port_value(value)
+  value = vim.trim(value or ""):gsub("%s+#.*$", ""):gsub("^[\"'](.*)[\"']$", "%1")
+  return value:match("^(%d+)$") or value:match("^%${[^:}]+:(%d+)}$")
+end
+
+local function properties_port(lines)
+  for _, line in ipairs(lines) do
+    local value = line:match("^%s*server%.port%s*[=:]%s*(.-)%s*$")
+    if value then
+      return port_value(value)
+    end
+  end
+end
+
+-- Only the first YAML document (before any ---): later ones are usually profile-specific
+local function yaml_port(lines)
+  local in_server, child_indent
+  for _, line in ipairs(lines) do
+    if line:match("^%-%-%-") then
+      break
+    end
+    if not (line:match("^%s*$") or line:match("^%s*#")) then
+      local indent = #line:match("^(%s*)")
+      local flat = line:match("^server%.port%s*:%s*(.-)%s*$")
+      if flat then
+        return port_value(flat)
+      elseif indent == 0 then
+        in_server, child_indent = line:match("^server%s*:%s*$") ~= nil, nil
+      elseif in_server then
+        child_indent = child_indent or indent
+        local value = indent == child_indent and line:match("^%s*port%s*:%s*(.-)%s*$")
+        if value then
+          return port_value(value)
+        end
+      end
+    end
+  end
+end
+
+-- server.port from application.properties / .yml / .yaml, else 8080
 local function server_port(root)
   local resources = join(root, "src", "main", "resources")
-  local ok, lines = pcall(vim.fn.readfile, join(resources, "application.properties"))
-  local port = ok and table.concat(lines, "\n"):match("server%.port%s*[=:]%s*(%d+)")
-  if not port then
-    ok, lines = pcall(vim.fn.readfile, join(resources, "application.yml"))
-    port = ok and table.concat(lines, "\n"):match("server:%s*\n%s+port:%s*(%d+)")
+  local sources = {
+    { "application.properties", properties_port },
+    { "application.yml", yaml_port },
+    { "application.yaml", yaml_port },
+  }
+  for _, source in ipairs(sources) do
+    local ok, lines = pcall(vim.fn.readfile, join(resources, source[1]))
+    local port = ok and source[2](lines)
+    if port then
+      return port
+    end
   end
-  return port or "8080"
+  return "8080"
 end
 
 -- Open the project's requests.http (kulala: <leader>Rs sends the request under the cursor)

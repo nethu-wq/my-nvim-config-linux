@@ -34,7 +34,7 @@ A personal Neovim setup built on [LazyVim](https://github.com/LazyVim/LazyVim) w
 - Claude Code integration (`<leader>ac`) via the official claudecode.nvim plugin
 
 **Fun**
-- Walking penguin on your screen (`<leader>dd`)
+- Walking penguin on your screen (`<leader>Dd`)
 - Make it rain / Game of Life on your buffer (`<leader>fml` / `<leader>fmg`)
 
 ---
