@@ -84,5 +84,16 @@ fi
 step "Plugins (same versions as lazy-lock.json)"
 nvim --headless "+Lazy! restore" +qa
 
+step "kulala.nvim v5.3.4 (HTTP client)"
+# lazy.nvim clones the newest kulala and then checks out v5.3.4, which fails: v5.3.4 has a git
+# submodule (fmt) that later versions removed. Clone v5.3.4 directly when that left it broken.
+KULALA="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy/kulala.nvim"
+if [ "$(git -C "$KULALA" describe --tags --exact-match 2>/dev/null)" != "v5.3.4" ] \
+  || [ -n "$(git -C "$KULALA" status --porcelain 2>/dev/null)" ]; then
+  rm -rf "$KULALA"
+  git -c advice.detachedHead=false clone -q --filter=blob:none --branch v5.3.4 --recurse-submodules \
+    https://github.com/mistweaverco/kulala.nvim.git "$KULALA"
+fi
+
 mkdir -p ~/projects
 step "Done. Open a new Ubuntu tab, run nvim and wait for Mason to finish installing."

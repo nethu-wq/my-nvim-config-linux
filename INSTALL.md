@@ -119,6 +119,17 @@ nvim    # then :Lazy restore, :Mason, :checkhealth
 
 On first launch, lazy.nvim downloads every plugin; `:Lazy restore` pins them to `lazy-lock.json`.
 
+The HTTP client (kulala) is pinned to v5.3.4, the last release without the closed-source,
+license-token backend. lazy.nvim can't check that version out over a newer clone (it has a git
+submodule later versions dropped), so if kulala shows an error, clone it directly (install.sh
+does this for you):
+
+```bash
+rm -rf ~/.local/share/nvim/lazy/kulala.nvim
+git clone --filter=blob:none --branch v5.3.4 --recurse-submodules \
+  https://github.com/mistweaverco/kulala.nvim.git ~/.local/share/nvim/lazy/kulala.nvim
+```
+
 ---
 
 ## Keybinds
