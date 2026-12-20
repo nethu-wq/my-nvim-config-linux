@@ -14,7 +14,22 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- Root reads this same config through a symlink (/root/.config/nvim). Keep root's lockfile in
+-- root's own state dir, seeded from ours, so running as root never rewrites lazy-lock.json here
+-- and leaves it owned by root.
+local uv = vim.uv or vim.loop
+local lockfile = vim.fn.stdpath("config") .. "/lazy-lock.json"
+if uv.getuid() == 0 then
+  local root_lock = vim.fn.stdpath("state") .. "/lazy-lock.json"
+  if not uv.fs_stat(root_lock) then
+    vim.fn.mkdir(vim.fn.stdpath("state"), "p")
+    uv.fs_copyfile(vim.fn.resolve(lockfile), root_lock)
+  end
+  lockfile = root_lock
+end
+
 require("lazy").setup({
+  lockfile = lockfile,
   spec = {
     { "LazyVim/LazyVim", import = "lazyvim.plugins" },
     { import = "plugins" },
